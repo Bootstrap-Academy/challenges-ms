@@ -161,6 +161,8 @@ const INFRASTRUCTURE_MESSAGES: &[&str] = &[
     "out of memory",
     "outofmemoryerror",
     "could not reserve enough space",
+    "could not allocate compressed class space",
+    "insufficient memory for the java runtime environment",
     "internal compiler error",
     "the compiler unexpectedly panicked",
     "unable to create native thread",
