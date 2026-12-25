@@ -288,6 +288,36 @@ fn compiler_controlled_wording_is_technical_even_at_a_learner_location() {
     }
 }
 
+/// The JVM prints these on stdout and leaves stderr empty.
+#[test]
+fn jvm_memory_failures_are_technical_but_learner_text_about_them_is_not() {
+    let technical = |stdout: &str, stderr: &str| {
+        let mut run = run_result(1, stderr);
+        run["stdout"] = stdout.into();
+        technical_compilation(&serde_json::from_value(run).unwrap())
+    };
+    for stdout in [
+        "#\n# There is insufficient memory for the Java Runtime Environment to continue.\n# Native memory allocation (malloc) failed to allocate 8 bytes. Error detail: AllocateHeap\n# An error report file with more information is saved as:\n# /tmp/hs_err_pid2.log\n#\n# Can't open file to dump replay data. Error: Not enough space\n",
+        "Error occurred during initialization of VM\nCould not allocate compressed class space: 1073741824 bytes\n",
+    ] {
+        assert!(technical(stdout, ""), "{stdout}");
+    }
+    for phrase in [
+        "There is insufficient memory for the Java Runtime Environment to continue.",
+        "Could not allocate compressed class space: 1073741824 bytes",
+    ] {
+        for source in [
+            format!("String s = \"{phrase}\""),
+            format!("// {phrase}"),
+            format!("# {phrase}"),
+        ] {
+            let stderr = format!("code.java:1: error: ';' expected\n{source}\n    ^\n1 error\n");
+            assert!(!technical("", &stderr), "{stderr}");
+        }
+    }
+    assert!(!technical("Could not find main class\n", ""));
+}
+
 #[tokio::test]
 async fn network_failure_is_technical() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
